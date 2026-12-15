@@ -1,14 +1,12 @@
-```javascript
-// Регистрация Service Worker
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
 }
 
-// Утилита всплывающих уведомлений
 function showToast(text) {
   const container = document.getElementById("toastContainer");
+  if (!container) return;
   const el = document.createElement("div");
   el.className = "toast";
   el.textContent = text;
@@ -16,10 +14,10 @@ function showToast(text) {
   setTimeout(() => el.remove(), 3000);
 }
 
-// Звуковой сигнал через Web Audio API
 function playNotifySound() {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "sine";
@@ -31,38 +29,37 @@ function playNotifySound() {
     gain.connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 0.16);
-  } catch (_) {}
+  } catch (e) {}
 }
 
-// Защита от засыпания экрана (Wake Lock API)
 let wakeLock = null;
 async function requestWakeLock() {
   try {
     if ("wakeLock" in navigator) {
       wakeLock = await navigator.wakeLock.request("screen");
     }
-  } catch (_) {}
+  } catch (e) {}
 }
 
-// Установка PWA (beforeinstallprompt)
 let deferredPrompt = null;
 const installBtn = document.getElementById("installBtn");
 
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   deferredPrompt = e;
-  installBtn.classList.remove("hidden");
+  if (installBtn) installBtn.classList.remove("hidden");
 });
 
-installBtn.addEventListener("click", async () => {
-  if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  await deferredPrompt.userChoice;
-  deferredPrompt = null;
-  installBtn.classList.add("hidden");
-});
+if (installBtn) {
+  installBtn.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.classList.add("hidden");
+  });
+}
 
-// Пасхалка: 5 быстрых кликов по аватарке или кнопка «О проге»
 const brandAvatar = document.getElementById("brandAvatar");
 const avatarRing = document.getElementById("avatarRing");
 const aboutBtn = document.getElementById("aboutBtn");
@@ -71,11 +68,13 @@ let avatarClicks = 0;
 let clickTimer = null;
 
 function openModal(id) {
-  document.getElementById(id).classList.remove("hidden");
+  const el = document.getElementById(id);
+  if (el) el.classList.remove("hidden");
 }
 
 function closeModal(id) {
-  document.getElementById(id).classList.add("hidden");
+  const el = document.getElementById(id);
+  if (el) el.classList.add("hidden");
   if (id === "connectModal") stopQrScanner();
 }
 
@@ -83,27 +82,30 @@ document.querySelectorAll(".close-modal").forEach((btn) => {
   btn.addEventListener("click", () => closeModal(btn.dataset.close));
 });
 
-aboutBtn.addEventListener("click", () => openModal("aboutModal"));
-devicesBtn.addEventListener("click", async () => {
-  await populateDevices();
-  openModal("devicesModal");
-});
+if (aboutBtn) aboutBtn.addEventListener("click", () => openModal("aboutModal"));
+if (devicesBtn) {
+  devicesBtn.addEventListener("click", async () => {
+    await populateDevices();
+    openModal("devicesModal");
+  });
+}
 
-brandAvatar.addEventListener("click", () => {
-  avatarClicks++;
-  clearTimeout(clickTimer);
-  if (avatarClicks >= 5) {
-    avatarClicks = 0;
-    playNotifySound();
-    openModal("aboutModal");
-  } else {
-    clickTimer = setTimeout(() => {
+if (brandAvatar) {
+  brandAvatar.addEventListener("click", () => {
+    avatarClicks++;
+    clearTimeout(clickTimer);
+    if (avatarClicks >= 5) {
       avatarClicks = 0;
-    }, 1200);
-  }
-});
+      playNotifySound();
+      openModal("aboutModal");
+    } else {
+      clickTimer = setTimeout(() => {
+        avatarClicks = 0;
+      }, 1200);
+    }
+  });
+}
 
-// Элементы интерфейса WebRTC
 const connectModalBtn = document.getElementById("connectModalBtn");
 const createOfferBtn = document.getElementById("createOfferBtn");
 const copySignalBtn = document.getElementById("copySignalBtn");
@@ -146,6 +148,7 @@ const camSelect = document.getElementById("camSelect");
 const bitrateSelect = document.getElementById("bitrateSelect");
 const micMeterFill = document.getElementById("micMeterFill");
 
+const chatPanel = document.getElementById("chatPanel");
 const chatMessages = document.getElementById("chatMessages");
 const chatForm = document.getElementById("chatForm");
 const chatInput = document.getElementById("chatInput");
@@ -166,75 +169,80 @@ let lastStatsTime = 0;
 let audioMeterAnim = null;
 let remoteGainNode = null;
 
-connectModalBtn.addEventListener("click", () => openModal("connectModal"));
+if (connectModalBtn) {
+  connectModalBtn.addEventListener("click", () => openModal("connectModal"));
+}
 
-// Перетаскивание окна мини-видео (PiP) мышью и пальцем
 let isDraggingPip = false;
 let pipOffsetX = 0;
 let pipOffsetY = 0;
 
-pipCard.addEventListener("pointerdown", (e) => {
-  isDraggingPip = true;
-  const rect = pipCard.getBoundingClientRect();
-  pipOffsetX = e.clientX - rect.left;
-  pipOffsetY = e.clientY - rect.top;
-  pipCard.setPointerCapture(e.pointerId);
-});
+if (pipCard) {
+  pipCard.addEventListener("pointerdown", (e) => {
+    isDraggingPip = true;
+    const rect = pipCard.getBoundingClientRect();
+    pipOffsetX = e.clientX - rect.left;
+    pipOffsetY = e.clientY - rect.top;
+    pipCard.setPointerCapture(e.pointerId);
+  });
 
-pipCard.addEventListener("pointermove", (e) => {
-  if (!isDraggingPip) return;
-  const parentRect = document.getElementById("videoGrid").getBoundingClientRect();
-  let newLeft = e.clientX - parentRect.left - pipOffsetX;
-  let newTop = e.clientY - parentRect.top - pipOffsetY;
-  newLeft = Math.max(8, Math.min(parentRect.width - pipCard.offsetWidth - 8, newLeft));
-  newTop = Math.max(8, Math.min(parentRect.height - pipCard.offsetHeight - 8, newTop));
-  pipCard.style.left = `${newLeft}px`;
-  pipCard.style.top = `${newTop}px`;
-  pipCard.style.right = "auto";
-  pipCard.style.bottom = "auto";
-});
+  pipCard.addEventListener("pointermove", (e) => {
+    if (!isDraggingPip) return;
+    const parentRect = document.getElementById("videoGrid").getBoundingClientRect();
+    let newLeft = e.clientX - parentRect.left - pipOffsetX;
+    let newTop = e.clientY - parentRect.top - pipOffsetY;
+    newLeft = Math.max(8, Math.min(parentRect.width - pipCard.offsetWidth - 8, newLeft));
+    newTop = Math.max(8, Math.min(parentRect.height - pipCard.offsetHeight - 8, newTop));
+    pipCard.style.left = newLeft + "px";
+    pipCard.style.top = newTop + "px";
+    pipCard.style.right = "auto";
+    pipCard.style.bottom = "auto";
+  });
 
-pipCard.addEventListener("pointerup", () => {
-  isDraggingPip = false;
-});
+  pipCard.addEventListener("pointerup", () => {
+    isDraggingPip = false;
+  });
+}
 
-// Усиление громкости собеседника (до 200%) через Web Audio API
 function attachRemoteAudioBooster(stream) {
   try {
-    if (stream.getAudioTracks().length === 0) return;
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!stream || stream.getAudioTracks().length === 0) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
     const src = ctx.createMediaStreamSource(stream);
     remoteGainNode = ctx.createGain();
     remoteGainNode.gain.value = parseFloat(remoteVolumeSlider.value);
     src.connect(remoteGainNode);
     remoteGainNode.connect(ctx.destination);
-    remoteVideo.muted = true; // звук идёт через GainNode без дублирования
-  } catch (_) {}
+    remoteVideo.muted = true;
+  } catch (e) {}
 }
 
-remoteVolumeSlider.addEventListener("input", () => {
-  if (remoteGainNode) {
-    remoteGainNode.gain.value = parseFloat(remoteVolumeSlider.value);
-  } else {
-    remoteVideo.volume = Math.min(1, parseFloat(remoteVolumeSlider.value));
-  }
-});
+if (remoteVolumeSlider) {
+  remoteVolumeSlider.addEventListener("input", () => {
+    if (remoteGainNode) {
+      remoteGainNode.gain.value = parseFloat(remoteVolumeSlider.value);
+    } else {
+      remoteVideo.volume = Math.min(1, parseFloat(remoteVolumeSlider.value));
+    }
+  });
+}
 
-// Скриншот экрана собеседника в 1 клик (PNG в исходном разрешении)
-screenshotBtn.addEventListener("click", () => {
-  if (!remoteVideo.videoWidth) return showToast("Нет активного видео для скриншота");
-  const canvas = document.createElement("canvas");
-  canvas.width = remoteVideo.videoWidth;
-  canvas.height = remoteVideo.videoHeight;
-  canvas.getContext("2d").drawImage(remoteVideo, 0, 0);
-  const link = document.createElement("a");
-  link.download = `mamulin-screen-${Date.now()}.png`;
-  link.href = canvas.toDataURL("image/png");
-  link.click();
-  showToast(`📸 Скриншот ${canvas.width}×${canvas.height} сохранён!`);
-});
+if (screenshotBtn) {
+  screenshotBtn.addEventListener("click", () => {
+    if (!remoteVideo.videoWidth) return showToast("Нет активного видео для скриншота");
+    const canvas = document.createElement("canvas");
+    canvas.width = remoteVideo.videoWidth;
+    canvas.height = remoteVideo.videoHeight;
+    canvas.getContext("2d").drawImage(remoteVideo, 0, 0);
+    const link = document.createElement("a");
+    link.download = "mamulin-screen-" + Date.now() + ".png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+    showToast("Скриншот " + canvas.width + "x" + canvas.height + " сохранён!");
+  });
+}
 
-// Заполнение списка микрофонов и камер
 async function populateDevices() {
   try {
     const devices = await navigator.mediaDevices.enumerateDevices();
@@ -244,21 +252,21 @@ async function populateDevices() {
       const opt = document.createElement("option");
       opt.value = d.deviceId;
       if (d.kind === "audioinput") {
-        opt.textContent = d.label || `Микрофон ${micSelect.length + 1}`;
+        opt.textContent = d.label || "Микрофон " + (micSelect.length + 1);
         micSelect.appendChild(opt);
       } else if (d.kind === "videoinput") {
-        opt.textContent = d.label || `Камера ${camSelect.length + 1}`;
+        opt.textContent = d.label || "Камера " + (camSelect.length + 1);
         camSelect.appendChild(opt);
       }
     });
-  } catch (_) {}
+  } catch (e) {}
 }
 
-// Индикатор уровня громкости микрофона
 function startMicVisualizer(stream) {
   if (audioMeterAnim) cancelAnimationFrame(audioMeterAnim);
   try {
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = new AudioCtx();
     const src = audioCtx.createMediaStreamSource(stream);
     const analyser = audioCtx.createAnalyser();
     analyser.fftSize = 256;
@@ -271,14 +279,15 @@ function startMicVisualizer(stream) {
       for (let i = 0; i < data.length; i++) sum += data[i];
       const avg = sum / data.length;
       const pct = Math.min(100, Math.round((avg / 90) * 100));
-      micMeterFill.style.width = micEnabled ? `${pct}%` : "0%";
-avatarRing.classList.toggle("speaking", micEnabled && pct > 18);
+      if (micMeterFill) micMeterFill.style.width = micEnabled ? pct + "%" : "0%";
+      if (avatarRing) avatarRing.classList.toggle("speaking", micEnabled && pct > 18);
+Используйте код с осторожностью.
 audioMeterAnim = requestAnimationFrame(loop);
 };
 loop();
-} catch (_) {}
+} catch (e) {}
 }
-// Полноэкранный режим и Picture-in-Picture
+if (fullscreenBtn) {
 fullscreenBtn.addEventListener("click", () => {
 if (!document.fullscreenElement) {
 mainVideoCard.requestFullscreen().catch(() => {});
@@ -286,6 +295,8 @@ mainVideoCard.requestFullscreen().catch(() => {});
 document.exitFullscreen().catch(() => {});
 }
 });
+}
+if (pipToggleBtn) {
 pipToggleBtn.addEventListener("click", async () => {
 try {
 if (document.pictureInPictureElement) {
@@ -293,27 +304,30 @@ await document.exitPictureInPicture();
 } else if (remoteVideo.srcObject) {
 await remoteVideo.requestPictureInPicture();
 }
-} catch (_) {
+} catch (e) {
 showToast("PiP недоступен для этого потока");
 }
 });
-// Зеркалирование локальной камеры
+}
+if (mirrorBtn) {
 mirrorBtn.addEventListener("click", () => {
 localVideo.classList.toggle("mirrored");
 showToast("Отражение камеры переключено");
 });
-// Лазерная указка и реакции поверх чужого экрана
+}
 let laserHideTimeout = null;
+if (mainVideoCard) {
 mainVideoCard.addEventListener("click", (e) => {
 if (!dataChannel || dataChannel.readyState !== "open" || !remoteVideo.srcObject) return;
 const rect = mainVideoCard.getBoundingClientRect();
 const x = ((e.clientX - rect.left) / rect.width).toFixed(4);
 const y = ((e.clientY - rect.top) / rect.height).toFixed(4);
-dataChannel.send(JSON.stringify({ type: "laser", x, y }));
+dataChannel.send(JSON.stringify({ type: "laser", x: x, y: y }));
 });
+}
 function showRemoteLaser(xNorm, yNorm) {
-laserPointer.style.left = ${xNorm * 100}%;
-laserPointer.style.top = ${yNorm * 100}%;
+laserPointer.style.left = (xNorm * 100) + "%";
+laserPointer.style.top = (yNorm * 100) + "%";
 laserPointer.classList.remove("hidden");
 clearTimeout(laserHideTimeout);
 laserHideTimeout = setTimeout(() => laserPointer.classList.add("hidden"), 2200);
@@ -322,7 +336,7 @@ function spawnFloatingReaction(emoji) {
 const el = document.createElement("div");
 el.className = "floating-emoji";
 el.textContent = emoji;
-el.style.left = ${15 + Math.random() * 70}%;
+el.style.left = (15 + Math.random() * 70) + "%";
 reactionLayer.appendChild(el);
 setTimeout(() => el.remove(), 2200);
 }
@@ -331,11 +345,10 @@ btn.addEventListener("click", () => {
 const emoji = btn.dataset.emoji;
 spawnFloatingReaction(emoji);
 if (dataChannel && dataChannel.readyState === "open") {
-dataChannel.send(JSON.stringify({ type: "reaction", emoji }));
+dataChannel.send(JSON.stringify({ type: "reaction", emoji: emoji }));
 }
 });
 });
-// Сжатие SDP через Pako (Deflate) -> Base64URL для максимально компактного QR-кода
 function encodeSignal(desc) {
 const raw = JSON.stringify({ t: desc.type === "offer" ? "o" : "a", s: desc.sdp });
 if (window.pako) {
@@ -344,14 +357,14 @@ let binary = "";
 for (let i = 0; i < compressed.length; i++) {
 binary += String.fromCharCode(compressed[i]);
 }
-return "MC4_" + btoa(binary).replace(/+/g, "-").replace(///g, "_").replace(/=+$/, "");
+return "MC4_" + btoa(binary).split("+").join("-").split("/").join("_").replace(/=+$/, "");
 }
 return btoa(unescape(encodeURIComponent(raw)));
 }
 function decodeSignal(str) {
 const clean = str.trim();
 if (clean.startsWith("MC4_") && window.pako) {
-let b64 = clean.slice(4).replace(/-/g, "+").replace(/_/g, "/");
+let b64 = clean.slice(4).split("-").join("+").split("_").join("/");
 while (b64.length % 4) b64 += "=";
 const binary = atob(b64);
 const bytes = new Uint8Array(binary.length);
@@ -382,8 +395,7 @@ color: { dark: "#0e1621", light: "#ffffff" }
 });
 }
 }
-// Захват локального аудио/видео
-async function ensureLocalMedia(withVideo = false) {
+async function ensureLocalMedia(withVideo) {
 try {
 if (localStream.getAudioTracks().length === 0) {
 const audioConstraints = {
@@ -391,7 +403,7 @@ echoCancellation: true,
 noiseSuppression: true,
 autoGainControl: false
 };
-if (micSelect.value) audioConstraints.deviceId = { exact: micSelect.value };
+if (micSelect && micSelect.value) audioConstraints.deviceId = { exact: micSelect.value };
 const audioStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
 audioStream.getAudioTracks().forEach((track) => localStream.addTrack(track));
 startMicVisualizer(audioStream);
@@ -402,12 +414,12 @@ width: { ideal: 1920 },
 height: { ideal: 1080 },
 frameRate: { ideal: 60 }
 };
-if (camSelect.value) videoConstraints.deviceId = { exact: camSelect.value };
+if (camSelect && camSelect.value) videoConstraints.deviceId = { exact: camSelect.value };
 const camStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints });
-const track = camStream.getVideoTracks()[0];
-if (track) {
-track.contentHint = "motion";
-localStream.addTrack(track);
+const tracks = camStream.getVideoTracks();
+if (tracks.length > 0) {
+tracks.at(0).contentHint = "motion";
+localStream.addTrack(tracks.at(0));
 }
 }
 localVideo.srcObject = localStream;
@@ -415,7 +427,6 @@ localVideo.srcObject = localStream;
 appendChatMsg("Ошибка доступа к микрофону/камере: " + err.message, "system");
 }
 }
-// Приоритет современных кодеков (AV1 / VP9) и высокого битрейта
 function preferModernCodecs(transceiver) {
 if (!transceiver || !RTCRtpSender.getCapabilities) return;
 try {
@@ -429,7 +440,7 @@ const others = codecs.filter(
 if (preferred.length > 0 && transceiver.setCodecPreferences) {
 transceiver.setCodecPreferences([...preferred, ...others]);
 }
-} catch (_) {}
+} catch (e) {}
 }
 async function boostVideoQuality(sender) {
 if (!sender || !sender.getParameters) return;
@@ -438,21 +449,23 @@ const params = sender.getParameters();
 if (!params.encodings || params.encodings.length === 0) {
 params.encodings = [{}];
 }
-params.encodings[0].maxBitrate = parseInt(bitrateSelect.value, 10) || 16000000;
-params.encodings[0].maxFramerate = 60;
+const enc = params.encodings.at(0);
+enc.maxBitrate = parseInt(bitrateSelect.value, 10) || 16000000;
+enc.maxFramerate = 60;
 params.degradationPreference = "maintain-resolution";
 await sender.setParameters(params);
-} catch (_) {}
+} catch (e) {}
 }
+if (bitrateSelect) {
 bitrateSelect.addEventListener("change", () => {
 if (videoSender) {
 boostVideoQuality(videoSender);
-showToast(Битрейт обновлён: ${Math.round(bitrateSelect.value / 1e6)} Мбит/с);
+showToast("Битрейт обновлён: " + Math.round(bitrateSelect.value / 1e6) + " Мбит/с");
 }
 });
-// P2P DataChannel: чат, лазерная указка, реакции, передача файлов
+}
 let incomingFileMeta = null;
-let incomingFileBuffers = [];
+let incomingFileBuffers = new Array();
 let incomingBytes = 0;
 function setupDataChannel(channel) {
 dataChannel = channel;
@@ -488,12 +501,12 @@ return;
 }
 if (packet.type === "file-meta") {
 incomingFileMeta = packet;
-incomingFileBuffers = [];
+incomingFileBuffers = new Array();
 incomingBytes = 0;
-appendChatMsg(📥 Приём файла: ${packet.name} (${(packet.size / 1024).toFixed(1)} КБ)..., "system");
+appendChatMsg("Приём файла: " + packet.name + " (" + (packet.size / 1024).toFixed(1) + " КБ)...", "system");
 return;
 }
-} catch (_) {}
+} catch (err) {}
 appendChatMsg(e.data, "peer");
 playNotifySound();
 } else if (e.data instanceof ArrayBuffer && incomingFileMeta) {
@@ -504,13 +517,12 @@ const blob = new Blob(incomingFileBuffers, { type: incomingFileMeta.mime });
 const url = URL.createObjectURL(blob);
 appendFileMsg(incomingFileMeta.name, incomingFileMeta.mime, url, "peer");
 incomingFileMeta = null;
-incomingFileBuffers = [];
+incomingFileBuffers = new Array();
 playNotifySound();
 }
 }
 };
 }
-// Телеметрия WebRTC
 function startTelemetry() {
 stopTelemetry();
 statsBar.classList.remove("hidden");
@@ -522,42 +534,43 @@ try {
 const stats = await pc.getStats();
 stats.forEach((report) => {
 if (report.type === "codec" && report.mimeType && report.mimeType.startsWith("video/")) {
-statCodec.textContent = report.mimeType.split("/")[1].toUpperCase();
+statCodec.textContent = report.mimeType.split("/").at(1).toUpperCase();
 }
 if (report.type === "outbound-rtp" && report.kind === "video") {
 const now = performance.now();
 const dt = (now - lastStatsTime) / 1000;
 if (dt > 0 && lastBytesSent > 0) {
 const mbps = (((report.bytesSent - lastBytesSent) * 8) / dt / 1e6).toFixed(1);
-statBitrate.textContent = ${mbps} Мбит/с;
+statBitrate.textContent = mbps + " Мбит/с";
 }
 lastBytesSent = report.bytesSent;
 lastStatsTime = now;
 if (report.frameWidth && report.frameHeight) {
-statRes.textContent = ${report.frameWidth}×${report.frameHeight};
+statRes.textContent = report.frameWidth + "x" + report.frameHeight;
 }
 if (report.framesPerSecond) {
-statFps.textContent = ${Math.round(report.framesPerSecond)} FPS;
+statFps.textContent = Math.round(report.framesPerSecond) + " FPS";
 }
 }
 if (report.type === "candidate-pair" && report.state === "succeeded" && report.currentRoundTripTime) {
-statPing.textContent = ${Math.round(report.currentRoundTripTime * 1000)} мс;
+statPing.textContent = Math.round(report.currentRoundTripTime * 1000) + " мс";
 }
 });
-} catch (_) {}
+} catch (e) {}
 }, 1500);
 }
 function stopTelemetry() {
 if (statsInterval) clearInterval(statsInterval);
 statsInterval = null;
-statsBar.classList.add("hidden");
+if (statsBar) statsBar.classList.add("hidden");
 }
 function createPeerConnection() {
 if (pc) pc.close();
-const iceServers = useStunToggle.checked
-? [{ urls: "stun:google.com" }, { urls: "stun:google.com" }]
-: [];
-pc = new RTCPeerConnection({ iceServers });
+const iceServers = new Array();
+if (useStunToggle && useStunToggle.checked) {
+iceServers.push({ urls: "stun:google.com" });
+}
+pc = new RTCPeerConnection({ iceServers: iceServers });
 localStream.getTracks().forEach((track) => {
 const sender = pc.addTrack(track, localStream);
 if (track.kind === "video") videoSender = sender;
@@ -568,7 +581,7 @@ preferModernCodecs(tr);
 }
 });
 pc.ontrack = (event) => {
-const stream = event.streams[0];
+const stream = event.streams.at(0);
 remoteVideo.srcObject = stream;
 emptyStageHint.classList.add("hidden");
 attachRemoteAudioBooster(stream);
@@ -583,7 +596,7 @@ connStatus.textContent = "Онлайн • P2P Активно";
 connStatus.classList.remove("offline");
 connStatus.classList.add("online");
 closeModal("connectModal");
-showToast("✅ P2P соединение установлено!");
+showToast("P2P соединение установлено!");
 requestWakeLock();
 if (videoSender) boostVideoQuality(videoSender);
 startTelemetry();
@@ -611,10 +624,10 @@ setTimeout(resolve, 2500);
 }
 });
 }
-// Создать приглашение (Offer)
+if (createOfferBtn) {
 createOfferBtn.addEventListener("click", async () => {
 createOfferBtn.disabled = true;
-createOfferBtn.textContent = "⏳ Генерация...";
+createOfferBtn.textContent = "Генерация...";
 await ensureLocalMedia(false);
 createPeerConnection();
 const channel = pc.createDataChannel("mamulin-chat", { ordered: true });
@@ -630,19 +643,22 @@ createOfferBtn.disabled = false;
 createOfferBtn.textContent = "✨ Создать приглашение";
 showToast("Приглашение готово! Покажите QR или отправьте ссылку.");
 });
-// Копировать код или быструю URL-ссылку
+}
+if (copySignalBtn) {
 copySignalBtn.addEventListener("click", async () => {
 if (!localSignalText.value) return;
 await navigator.clipboard.writeText(localSignalText.value);
-showToast("📋 Код скопирован в буфер обмена");
+showToast("Код скопирован в буфер обмена");
 });
+}
+if (copyLinkBtn) {
 copyLinkBtn.addEventListener("click", async () => {
 if (!localSignalText.value) return;
-const shareUrl = ${window.location.origin}${window.location.pathname}#signal=${encodeURIComponent(localSignalText.value)};
+const shareUrl = window.location.origin + window.location.pathname + "#signal=" + encodeURIComponent(localSignalText.value);
 await navigator.clipboard.writeText(shareUrl);
-showToast("🔗 Ссылка-приглашение скопирована!");
+showToast("Ссылка-приглашение скопирована!");
 });
-// Автоподхват кода из URL-хэша (#signal=...)
+}
 window.addEventListener("load", () => {
 const hash = window.location.hash;
 if (hash && hash.startsWith("#signal=")) {
@@ -653,7 +669,7 @@ remoteSignalText.value = code;
 applySignalBtn.click();
 }
 });
-// Применить код (Offer или Answer)
+if (applySignalBtn) {
 applySignalBtn.addEventListener("click", async () => {
 const raw = remoteSignalText.value;
 if (!raw) return;
@@ -667,16 +683,16 @@ const answer = await pc.createAnswer();
 await pc.setLocalDescription(answer);
 await waitForIceGathering(pc);
 renderLocalSignal(pc.localDescription);
-showToast("✅ Ответ (Answer) создан! Отправьте его инициатору.");
+showToast("Ответ (Answer) создан! Отправьте его инициатору.");
 } else if (signal.type === "answer") {
 if (!pc) return showToast("Сначала нажмите «Создать приглашение»!");
 await pc.setRemoteDescription(new RTCSessionDescription(signal));
 }
 } catch (err) {
-showToast("❌ Неверный формат кода!");
+showToast("Неверный формат кода!");
 }
 });
-// Сканер QR-кодов через камеру и из файла/скриншота
+}
 const startScanBtn = document.getElementById("startScanBtn");
 const stopScanBtn = document.getElementById("stopScanBtn");
 const scanImageBtn = document.getElementById("scanImageBtn");
@@ -692,10 +708,11 @@ if (scanStream) {
 scanStream.getTracks().forEach((t) => t.stop());
 scanStream = null;
 }
-scannerContainer.classList.add("hidden");
-stopScanBtn.classList.add("hidden");
-startScanBtn.classList.remove("hidden");
+if (scannerContainer) scannerContainer.classList.add("hidden");
+if (stopScanBtn) stopScanBtn.classList.add("hidden");
+if (startScanBtn) startScanBtn.classList.remove("hidden");
 }
+if (startScanBtn) {
 startScanBtn.addEventListener("click", async () => {
 try {
 scanStream = await navigator.mediaDevices.getUserMedia({
@@ -728,11 +745,12 @@ scanAnimId = requestAnimationFrame(tick);
 showToast("Камера недоступна: " + err.message);
 }
 });
-stopScanBtn.addEventListener("click", stopQrScanner);
-// Распознавание QR из загруженного изображения
+}
+if (stopScanBtn) stopScanBtn.addEventListener("click", stopQrScanner);
+if (scanImageBtn && qrImageInput) {
 scanImageBtn.addEventListener("click", () => qrImageInput.click());
 qrImageInput.addEventListener("change", () => {
-const file = qrImageInput.files[0];
+const file = qrImageInput.files.item(0);
 if (!file) return;
 const img = new Image();
 img.onload = () => {
@@ -744,23 +762,26 @@ const imgData = ctx.getImageData(0, 0, img.width, img.height);
 const code = window.jsQR && jsQR(imgData.data, imgData.width, imgData.height);
 if (code && code.data) {
 remoteSignalText.value = code.data;
-showToast("✅ QR распознан со скриншота!");
+showToast("QR распознан со скриншота!");
 applySignalBtn.click();
 } else {
-showToast("❌ QR-код на картинке не найден");
+showToast("QR-код на картинке не найден");
 }
 qrImageInput.value = "";
 };
 img.src = URL.createObjectURL(file);
 });
-// Управление микрофоном, камерой и демонстрацией экрана 1440p / 60 FPS
+}
+if (toggleMicBtn) {
 toggleMicBtn.addEventListener("click", async () => {
 await ensureLocalMedia(false);
 micEnabled = !micEnabled;
-localStream.getAudioTracks().forEach((t) => (t.enabled = micEnabled));
+localStream.getAudioTracks().forEach((t) => { t.enabled = micEnabled; });
 toggleMicBtn.classList.toggle("active", micEnabled);
 toggleMicBtn.textContent = micEnabled ? "🎤 Микрофон" : "🔇 Микр. выкл";
 });
+}
+if (toggleCamBtn) {
 toggleCamBtn.addEventListener("click", async () => {
 if (!camEnabled) {
 try {
@@ -769,10 +790,11 @@ width: { ideal: 1920 },
 height: { ideal: 1080 },
 frameRate: { ideal: 60 }
 };
-if (camSelect.value) videoConstraints.deviceId = { exact: camSelect.value };
+if (camSelect && camSelect.value) videoConstraints.deviceId = { exact: camSelect.value };
 const camStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints });
-const newTrack = camStream.getVideoTracks()[0];
-if (!newTrack) return;
+const tracks = camStream.getVideoTracks();
+if (tracks.length === 0) return;
+const newTrack = tracks.at(0);
 newTrack.contentHint = "motion";
 replaceVideoTrack(newTrack);
 camEnabled = true;
@@ -788,6 +810,8 @@ camEnabled = false;
 toggleCamBtn.classList.remove("active");
 }
 });
+}
+if (shareScreenBtn) {
 shareScreenBtn.addEventListener("click", async () => {
 try {
 const displayStream = await navigator.mediaDevices.getDisplayMedia({
@@ -798,9 +822,9 @@ frameRate: { ideal: 60, max: 60 }
 },
 audio: true
 });
-const screenTrack = displayStream.getVideoTracks()[0];
-if (!screenTrack) return;
-// Приоритет чёткости мелкого текста и интерфейса
+const tracks = displayStream.getVideoTracks();
+if (tracks.length === 0) return;
+const screenTrack = tracks.at(0);
 if ("contentHint" in screenTrack) {
 screenTrack.contentHint = "detail";
 }
@@ -814,11 +838,12 @@ camEnabled = false;
 localVideo.classList.remove("mirrored");
 shareScreenBtn.classList.add("active");
 toggleCamBtn.classList.remove("active");
-showToast("🖥️ Демонстрация экрана 1440p/60 запущена!");
+showToast("Демонстрация экрана 1440p/60 запущена!");
 } catch (err) {
 showToast("Демонстрация экрана отменена");
 }
 });
+}
 function replaceVideoTrack(newTrack) {
 localStream.getVideoTracks().forEach((t) => {
 localStream.removeTrack(t);
@@ -836,6 +861,7 @@ boostVideoQuality(videoSender);
 }
 }
 }
+if (hangupBtn) {
 hangupBtn.addEventListener("click", () => {
 if (pc) {
 pc.close();
@@ -859,9 +885,9 @@ dcStatus.classList.remove("open");
 chatInput.disabled = true;
 chatSendBtn.disabled = true;
 attachFileBtn.disabled = true;
-showToast("📵 Соединение сброшено");
+showToast("Соединение сброшено");
 });
-// Горячие клавиши (когда курсор не в поле ввода)
+}
 document.addEventListener("keydown", (e) => {
 if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
 const key = e.key.toLowerCase();
@@ -869,10 +895,9 @@ if (key === "m" || key === "ь") toggleMicBtn.click();
 if (key === "v" || key === "м") toggleCamBtn.click();
 if (key === "s" || key === "ы") shareScreenBtn.click();
 });
-// Безопасный рендеринг текста чата с кликабельными ссылками
 function appendChatMsg(text, type) {
 const div = document.createElement("div");
-div.className = msg ${type};
+div.className = "msg " + type;
 const urlRegex = /(https?://[^\s]+)/g;
 const parts = text.split(urlRegex);
 parts.forEach((part) => {
@@ -890,12 +915,11 @@ div.appendChild(document.createTextNode(part));
 chatMessages.appendChild(div);
 chatMessages.scrollTop = chatMessages.scrollHeight;
 }
-// Предпросмотр изображений и скачивание файлов в чате
 function appendFileMsg(fileName, mime, url, type) {
 const div = document.createElement("div");
-div.className = msg ${type};
+div.className = "msg " + type;
 const title = document.createElement("div");
-title.textContent = 📁 ${fileName};
+title.textContent = "Файл: " + fileName;
 div.appendChild(title);
 if (mime && mime.startsWith("image/")) {
 const img = document.createElement("img");
@@ -908,11 +932,12 @@ const link = document.createElement("a");
 link.href = url;
 link.download = fileName;
 link.className = "file-link";
-link.textContent = "⬇ Скачать файл";
+link.textContent = "Скачать файл";
 div.appendChild(link);
 chatMessages.appendChild(div);
 chatMessages.scrollTop = chatMessages.scrollHeight;
 }
+if (chatForm) {
 chatForm.addEventListener("submit", (e) => {
 e.preventDefault();
 const text = chatInput.value.trim();
@@ -921,11 +946,12 @@ dataChannel.send(text);
 appendChatMsg(text, "me");
 chatInput.value = "";
 });
-attachFileBtn.addEventListener("click", () => fileInput.click());
-// Потоковая отправка файлов чанками без перегрузки канала
-fileInput.addEventListener("change", async () => {
-const file = fileInput.files[0];
-if (!file || !dataChannel || dataChannel.readyState !== "open") return;
+}
+async function sendFileP2P(file) {
+if (!file || !dataChannel || dataChannel.readyState !== "open") {
+showToast("Сначала установите P2P-соединение!");
+return;
+}
 dataChannel.send(
 JSON.stringify({
 type: "file-meta",
@@ -948,7 +974,31 @@ offset += chunkSize;
 }
 const localUrl = URL.createObjectURL(file);
 appendFileMsg(file.name, file.type, localUrl, "me");
-fileInput.value = "";
 };
 sendNextChunk();
+}
+if (attachFileBtn && fileInput) {
+attachFileBtn.addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", () => {
+if (fileInput.files.length > 0) {
+sendFileP2P(fileInput.files.item(0));
+fileInput.value = "";
+}
 });
+}
+if (chatPanel) {
+chatPanel.addEventListener("dragover", (e) => {
+e.preventDefault();
+chatPanel.classList.add("drag-over");
+});
+chatPanel.addEventListener("dragleave", () => {
+chatPanel.classList.remove("drag-over");
+});
+chatPanel.addEventListener("drop", (e) => {
+e.preventDefault();
+chatPanel.classList.remove("drag-over");
+if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+sendFileP2P(e.dataTransfer.files.item(0));
+}
+});
+}
