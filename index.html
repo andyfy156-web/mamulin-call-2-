@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0e1621" />
+  <title>Mamulin Call APEX — P2P Звонки и Экран 1440p/60</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./avatar.png" />
+  <link rel="apple-touch-icon" href="./avatar.png" />
+  <link rel="stylesheet" href="./style.css" />
+  <!-- Полные рабочие ссылки jsDelivr -->
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
+</head>
+<body>
+  <!-- Верхняя панель -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="avatar-ring" id="avatarRing">
+        <img id="brandAvatar" src="./avatar.png" alt="Mamulin Call" class="avatar" title="Mamulin Call (5 кликов — пасхалка)" />
+      </div>
+      <div class="brand-info">
+        <div class="title-row">
+          <h1>Mamulin Call</h1>
+          <span class="pro-tag">APEX</span>
+        </div>
+        <span id="connStatus" class="status-badge offline">Офлайн • Готов к P2P</span>
+      </div>
+    </div>
+
+    <!-- Живая телеметрия потока -->
+    <div id="statsBar" class="stats-bar hidden">
+      <span id="statCodec" title="Видеокодек">VP9</span>
+      <span id="statRes" title="Разрешение">0×0</span>
+      <span id="statFps" title="FPS">0 FPS</span>
+      <span id="statBitrate" title="Битрейт">0.0 Мбит/с</span>
+      <span id="statPing" title="Задержка">0 мс</span>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="installBtn" class="btn btn-outline hidden">📲 Установить</button>
+      <button id="devicesBtn" class="btn btn-ghost" title="Выбор микрофона, камеры и битрейта">⚙️ Настройки</button>
+      <button id="connectModalBtn" class="btn btn-primary">🔗 Подключение</button>
+      <button id="aboutBtn" class="btn btn-ghost">ℹ️ О проге</button>
+    </div>
+  </header>
+
+  <!-- Основная рабочая область -->
+  <main class="workspace">
+    <!-- Секция видео и демонстрации экрана -->
+    <section class="media-stage">
+      <div class="video-grid" id="videoGrid">
+        <div class="video-card main-video" id="mainVideoCard">
+          <video id="remoteVideo" autoplay playsinline></video>
+          <!-- Лазерная указка и всплывающие реакции -->
+          <div id="laserPointer" class="laser-pointer hidden"></div>
+          <div id="reactionLayer" class="reaction-layer"></div>
+
+          <div class="video-top-overlay">
+            <span class="video-label">Собеседник / Экран <small>(клик — указка)</small></span>
+            <div class="overlay-btns">
+              <div class="vol-control" title="Усиление громкости собеседника (до 200%)">
+                <span>🔊</span>
+                <input type="range" id="remoteVolumeSlider" min="0" max="2" step="0.05" value="1" />
+              </div>
+              <button id="screenshotBtn" class="icon-badge-btn" title="Скриншот экрана в PNG">📸</button>
+              <button id="pipToggleBtn" class="icon-badge-btn" title="Окно поверх всех окон (PiP)">🗗</button>
+              <button id="fullscreenBtn" class="icon-badge-btn" title="На весь экран">⛶</button>
+            </div>
+          </div>
+
+          <div id="emptyStageHint" class="empty-hint">
+            <img src="./avatar.png" alt="Logo" class="hint-logo" />
+            <h3>100% автономный P2P-канал</h3>
+            <p>Нажмите <strong>«🔗 Подключение»</strong>, чтобы создать сжатый QR-код или ссылку в 1 клик.</p>
+          </div>
+        </div>
+
+        <!-- Перетаскиваемое мини-окно (PiP) -->
+        <div class="video-card pip-video" id="pipCard" title="Перетащите в любое место">
+          <video id="localVideo" autoplay playsinline muted class="mirrored"></video>
+          <div class="video-label">Вы</div>
+          <div class="mic-meter-bg"><div id="micMeterFill" class="mic-meter-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- Панель управления звонком -->
+      <div class="call-controls">
+        <button id="toggleMicBtn" class="ctrl-btn active" title="Микрофон (M)">🎤 Микрофон</button>
+        <button id="toggleCamBtn" class="ctrl-btn" title="Камера (V)">📷 Камера</button>
+        <button id="shareScreenBtn" class="ctrl-btn accent" title="Экран 1440p/60fps (S)">🖥️ Экран 1440p/60</button>
+        <button id="mirrorBtn" class="ctrl-btn" title="Отразить своё видео">🪞 Зеркало</button>
+        <div class="reaction-bar">
+          <button class="react-btn" data-emoji="🔥">🔥</button>
+          <button class="react-btn" data-emoji="👍">👍</button>
+          <button class="react-btn" data-emoji="😂">😂</button>
+          <button class="react-btn" data-emoji="❤️">❤️</button>
+        </div>
+        <button id="hangupBtn" class="ctrl-btn danger" title="Завершить связь">📵 Сброс</button>
+      </div>
+    </section>
+
+    <!-- Боковой / нижний P2P чат + передача файлов -->
+    <aside class="chat-panel">
+      <div class="chat-header">
+        <h2>💬 P2P Чат & Файлы</h2>
+        <span id="dcStatus" class="dc-indicator">Канал закрыт</span>
+      </div>
+      <div id="chatMessages" class="chat-messages">
+        <div class="msg system">Прямой зашифрованный канал (DTLS/SCTP). Отправляйте сообщения, фото и файлы любого размера.</div>
+      </div>
+      <form id="chatForm" class="chat-input-area">
+        <input type="file" id="fileInput" class="hidden" />
+        <button type="button" id="attachFileBtn" class="btn btn-ghost icon-only" title="Отправить файл напрямую P2P" disabled>📎</button>
+        <input type="text" id="chatInput" placeholder="Написать сообщение..." autocomplete="off" disabled />
+        <button type="submit" id="chatSendBtn" class="btn btn-primary" disabled>➤</button>
+      </form>
+    </aside>
+  </main>
+
+  <!-- Модальное окно P2P подключения (Offer / Answer / QR / Ссылка) -->
+  <div id="connectModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🔗 Автономное P2P-подключение</h3>
+        <button class="close-modal" data-close="connectModal">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="net-mode-bar">
+          <label class="switch-label">
+            <input type="checkbox" id="useStunToggle" checked />
+            <span>Проход через NAT/Интернет (STUN) — снимите для 100% офлайн Wi-Fi/LAN сети</span>
+          </label>
+        </div>
+
+        <div class="step-box">
+          <h4>Шаг 1. Создать приглашение (Инициатор) или Ответ</h4>
+          <div class="btn-row">
+            <button id="createOfferBtn" class="btn btn-primary">✨ Создать приглашение</button>
+            <button id="copySignalBtn" class="btn btn-outline" disabled>📋 Код</button>
+            <button id="copyLinkBtn" class="btn btn-outline" disabled>🔗 Ссылка в 1 клик</button>
+          </div>
+          <div class="qr-and-code">
+            <div class="qr-wrapper">
+              <canvas id="qrCanvas" class="qr-box"></canvas>
+              <span class="qr-caption">Deflate QR</span>
+            </div>
+            <textarea id="localSignalText" readonly placeholder="Здесь появится сжатый код приглашения (Offer) или ответа (Answer)..."></textarea>
+          </div>
+        </div>
+
+        <div class="step-box">
+          <h4>Шаг 2. Вставить код или сканировать QR собеседника</h4>
+          <div class="btn-row">
+            <button id="startScanBtn" class="btn btn-outline">📷 Камера QR</button>
+            <button id="stopScanBtn" class="btn btn-danger hidden">⏹ Стоп</button>
+            <button id="scanImageBtn" class="btn btn-ghost">🖼️ QR из скриншота</button>
+            <input type="file" id="qrImageInput" accept="image/*" class="hidden" />
+          </div>
+
+          <div id="scannerContainer" class="scanner-box hidden">
+            <video id="scannerVideo" playsinline></video>
+            <div class="scan-laser"></div>
+            <canvas id="scannerCanvas" class="hidden"></canvas>
+          </div>
+
+          <textarea id="remoteSignalText" placeholder="Вставьте сюда код от собеседника (Offer или Answer)..."></textarea>
+          <button id="applySignalBtn" class="btn btn-primary full-width">✅ Применить и соединить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно настроек устройств и качества -->
+  <div id="devicesModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>⚙️ Настройка аудио, видео и битрейта</h3>
+        <button class="close-modal" data-close="devicesModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="step-box">
+          <label>🎤 Микрофон:</label>
+          <select id="micSelect" class="device-select"></select>
+          <label>📷 Камера:</label>
+          <select id="camSelect" class="device-select"></select>
+          <label>🎯 Целевой битрейт стрима экрана:</label>
+          <select id="bitrateSelect" class="device-select">
+            <option value="8000000">8 Мбит/с (Стабильный 1080p/60)</option>
+            <option value="16000000" selected>16 Мбит/с (Чёткий 1440p/60 — Рекомендуется)</option>
+            <option value="30000000">30 Мбит/с (Студийный без сжатия текста)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно «О программе» + Пасхалка -->
+  <div id="aboutModal" class="modal hidden">
+    <div class="modal-card about-card">
+      <div class="modal-header">
+        <h3>🚀 О программе Mamulin Call</h3>
+        <button class="close-modal" data-close="aboutModal">✕</button>
+      </div>
+      <div class="modal-body center-text">
+        <img src="./avatar.png" alt="Mamulin Call Avatar" class="about-avatar" />
+        <h2>Mamulin Call APEX v4.0</h2>

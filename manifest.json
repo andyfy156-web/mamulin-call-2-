@@ -1,0 +1,25 @@
+```json
+{
+  "name": "Mamulin Call APEX",
+  "short_name": "Mamulin Call",
+  "description": "Автономные P2P видеозвонки, лазерная указка, обмен файлами и демонстрация экрана 1440p/60fps без серверов",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0e1621",
+  "theme_color": "#0e1621",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./avatar.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./avatar.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
