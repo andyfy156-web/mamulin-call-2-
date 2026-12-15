@@ -10,9 +10,11 @@
   <link rel="apple-touch-icon" href="./avatar.png" />
   <link rel="stylesheet" href="./style.css" />
   <!-- Полные рабочие ссылки jsDelivr -->
-<script src="https://jsdelivr.net"></script>https://jsdelivr.net
- <script src="https://jsdelivr.net"></script>https://jsdelivr.net
-  <script src="https://jsdelivr.net"></script>https://jsdelivr.net
+  <script>
+    ["qrcode@1.5.3/build/qrcode.min.js", "jsqr@1.4.0/dist/jsQR.min.js", "pako@2.1.0/dist/pako.min.js"].forEach(p => {
+      document.write('<script src="https://jsdelivr.net' + p + '"><\/script>');
+    });
+  </script>
 </head>
 <body>
   <!-- Верхняя панель -->
